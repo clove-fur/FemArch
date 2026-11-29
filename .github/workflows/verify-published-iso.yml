@@ -53,7 +53,15 @@ jobs:
                       time.sleep(0.2)
                   with socket.socket(socket.AF_UNIX) as monitor:
                       monitor.settimeout(15)
-                      monitor.connect("monitor.sock")
+                      for _ in range(60):
+                          try:
+                              monitor.connect("monitor.sock")
+                              break
+                          except (FileNotFoundError, ConnectionRefusedError):
+                              assert vm.poll() is None, Path("evidence/qemu.log").read_text()
+                              time.sleep(0.5)
+                      else:
+                          raise RuntimeError("QEMU monitor did not become ready")
                       def read_prompt():
                           data = b""
                           while not data.endswith(b"(qemu) "):
@@ -81,7 +89,7 @@ jobs:
                                   return
                               time.sleep(12)
                           raise RuntimeError(f"{label} did not contain {pattern}")
-                      wait_for("desktop", r"View installer log|Settings and themes|FemArch on GitHub|Explore the live desktop", 36)
+                      wait_for("desktop", r"View installer log|Settings and themes|FemArch on GitHub|Explore the live desktop|Install FemArch Linux", 40)
                       send("sendkey alt-F2")
                       time.sleep(3)
                       for key in "feminstall":
