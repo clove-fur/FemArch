@@ -40,7 +40,16 @@ pkgs = (root / "packages.x86_64").read_text().split()
 assert len(pkgs) == len(set(pkgs))
 assert all(re.fullmatch(r"[a-z0-9@._+-]+", name) for name in pkgs)
 assert {"linux", "linux-zen", "ly", "plasma-desktop"} <= set(pkgs)
-assert not {"calamares", "sddm"} & set(pkgs)
+assert not {"calamares", "sddm", "steam"} & set(pkgs)
+assert {"firefox", "dolphin", "ark", "kitty"} <= set(pkgs)
+sudoers = (live / "etc/sudoers.d/femarch-live").read_text()
+assert "/usr/bin/sudoedit /etc/calamares/branding/femarch/branding.desc" in sudoers
+assert "/usr/bin/sudoedit /etc/calamares/branding/femarch/show.qml" in sudoers
+assert "nano" not in sudoers
+assert "install.sfs" in (root / "build.sh").read_text()
+assert (cal / "modules/partition.conf").is_file()
+assert (cal / "modules/users.conf").is_file()
+assert (cal / "modules/bootloader.conf").is_file()
 for layer in (shared, live):
     for desktop in layer.rglob("*.desktop"):
         config = configparser.ConfigParser(interpolation=None)
