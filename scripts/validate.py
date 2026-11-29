@@ -49,7 +49,12 @@ mounts = yaml.safe_load((cal / "modules/mount.conf").read_text())["extraMounts"]
 assert {"/dev", "/proc", "/sys", "/run/udev"} <= {entry["mountPoint"] for entry in mounts}
 assert any(entry.get("efi") and entry["fs"] == "efivarfs" for entry in mounts)
 jobs = settings["sequence"][1]["exec"]
-assert jobs.index("mount") < jobs.index("shellprocess@target") < jobs.index("unpackfs")
+assert jobs.index("mount") < jobs.index("shellprocess@target") < jobs.index("shellprocess@image") < jobs.index("unpackfs")
+image_preflight = yaml.safe_load((cal / "modules/image.conf").read_text())
+assert image_preflight["dontChroot"] is True
+image_script = "\\n".join(image_preflight["script"])
+for required in ("modprobe loop", "modprobe squashfs", "mount -t squashfs", "/usr/bin/pacman", "/boot/initramfs-linux-zen.img"):
+    assert required in image_script
 assert jobs.index("bootloader") < jobs.index("shellprocess@boot") < jobs.index("umount")
 instances = {
     f"{item['module']}@{item['id']}": item["config"] for item in settings["instances"]
@@ -62,6 +67,8 @@ assert "nano" not in sudoers
 build = (root / "build.sh").read_text()
 assert build.count('sudo mkarchiso -v') == 1
 assert build.count('sudo mksquashfs "$target"') == 1
+assert 'unsquashfs -s "$profile/airootfs/usr/share/femarch/install.sfs"' in build
+assert "squashfs-tools rsync" in build
 assert build.count('midnight,pearl,stripes') == 2
 assert not (shared / "usr/share/applications/org.femarch.install.desktop").exists()
 assert (live / "usr/share/applications/org.femarch.install.desktop").is_file()
