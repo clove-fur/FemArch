@@ -16,7 +16,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: femarch-iso
-          run-id: 46292078282
+          run-id: 46305295913
           github-token: ${{ github.token }}
           path: image
       - name: Verify image checksum
@@ -89,6 +89,8 @@ jobs:
                       def wait_for(label, pattern, tries):
                           for _ in range(tries):
                               report = capture(label)
+                              if label == "installation" and re.search(r"installation failed|failed to install|Python traceback|bootloader installation error", report, re.I):
+                                  raise RuntimeError("Calamares reported an installation error; see the screenshot")
                               if re.search(pattern, report, re.I):
                                   return
                               time.sleep(12)
