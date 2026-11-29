@@ -19,6 +19,11 @@ for path in list(root.glob("scripts/*.py")) + list(shared.rglob("*.py")):
 for path in list(cal.rglob("*.conf")) + list(cal.rglob("*.desc")):
     yaml.safe_load(path.read_text())
 settings = yaml.safe_load((cal / "settings.conf").read_text())
+branding_dir = cal / "branding/femarch"
+branding = yaml.safe_load((branding_dir / "branding.desc").read_text())
+assert branding.get("slideshow") == "show.qml"
+assert branding.get("slideshowAPI") == 2
+assert (branding_dir / "show.qml").is_file()
 recipes = (root / "packaging/calamares/PKGBUILD").read_text()
 modules = set(re.search(r"^ +([a-z|]+)\) ;;", recipes, re.M)[1].split("|"))
 for phase in settings["sequence"]:
