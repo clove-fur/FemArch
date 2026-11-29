@@ -34,16 +34,15 @@ jobs:
 
           iso, = Path("image").glob("*.iso")
           args = ["qemu-system-x86_64", "-machine", "q35", "-m", "6144", "-smp", "2",
-                  "-display", "none", "-vga", "std", "-nic", "none",
+                  "-display", "none", "-vga", "virtio", "-nic", "none",
                   "-boot", "order=d", "-cdrom", str(iso), "-drive",
                   "file=target.qcow2,if=virtio,format=qcow2",
                   "-monitor", "unix:monitor.sock,server=on,wait=off"]
-          if os.access("/dev/kvm", os.R_OK | os.W_OK):
-              args += ["-accel", "kvm", "-cpu", "host"]
-          else:
-              args += ["-accel", "tcg,thread=multi", "-cpu", "max"]
+          args += ["-accel", "tcg,thread=multi", "-cpu", "max"]
           if os.environ["FIRMWARE"] == "uefi":
-              args += ["-bios", "/usr/share/OVMF/OVMF_CODE_4M.fd"]
+              firmware = Path("/usr/share/OVMF/OVMF_CODE_4M.fd")
+              assert firmware.is_file(), str(firmware)
+              args += ["-bios", str(firmware)]
           with open("evidence/qemu.log", "w") as qemu_log:
               vm = subprocess.Popen(args, stdout=qemu_log, stderr=subprocess.STDOUT)
               try:
@@ -94,6 +93,7 @@ jobs:
               finally:
                   vm.terminate()
                   vm.wait(timeout=20)
+                  print(Path("evidence/qemu.log").read_text(), flush=True)
           PY
         env:
           FIRMWARE: ${{ matrix.firmware }}
