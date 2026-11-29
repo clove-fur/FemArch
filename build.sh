@@ -35,7 +35,7 @@ done
 calamares_packages=("$repo"/calamares-[0-9]*.pkg.tar.zst)
 (( ${#calamares_packages[@]} == 1 )) || die 'Expected one Calamares package.'
 bsdtar -tf "${calamares_packages[0]}" > "$work/calamares-files"
-for module in welcome locale keyboard partition users summary mount unpackfs machineid localecfg fstab shellprocess hwclock bootloader umount finished; do
+for module in welcome locale keyboard partition users summary mount machineid localecfg fstab shellprocess hwclock bootloader umount finished; do
     grep -Eq "/$module/module[.]desc$" "$work/calamares-files" ||
         die "Calamares build skipped the $module module."
 done
@@ -121,6 +121,8 @@ for tool in grub-install grub-mkconfig grub-script-check mkinitcpio locale-gen; 
 done
 sudo test -d "$target/usr/lib/grub/i386-pc" || die 'Offline image is missing BIOS GRUB modules.'
 sudo test -d "$target/usr/lib/grub/x86_64-efi" || die 'Offline image is missing UEFI GRUB modules.'
+sudo chown root:root "$target"
+sudo chmod 755 "$target"
 sudo mksquashfs "$target" "$profile/airootfs/usr/share/femarch/install.sfs" -noappend -comp zstd
 sudo rm -rf --one-file-system -- "$target"
 cp pacman.conf "$profile/airootfs/etc/pacman.conf"

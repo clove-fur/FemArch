@@ -1,0 +1,205 @@
+name: Test offline FemArch installation
+on:
+  workflow_run:
+    workflows: [FemArch]
+    branches: [main]
+    types: [completed]
+permissions:
+  actions: read
+jobs:
+  boot:
+    if: github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 37
+    strategy:
+      fail-fast: false
+      matrix:
+        firmware: [uefi]
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: femarch-iso
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+          path: image
+      - name: Verify image checksum
+        run: cd image && sha256sum -c *.iso.sha256
+      - name: Install VM tools
+        run: sudo apt-get update && sudo apt-get install -y qemu-system-x86 qemu-utils ovmf tesseract-ocr imagemagick
+      - name: Install offline to a disposable VM disk
+        shell: bash
+        run: |
+          mkdir -p evidence
+          qemu-img create -f qcow2 target.qcow2 32G
+          python3 - <<'PY'
+          import json, os, re, shutil, socket, subprocess, time
+          from pathlib import Path
+
+          iso, = Path("image").glob("*.iso")
+          args = ["qemu-system-x86_64", "-machine", "q35", "-m", "6144", "-smp", "2",
+                  "-display", "none", "-vga", "virtio", "-nic", "none",
+                  "-boot", "order=c,once=d", "-cdrom", str(iso), "-drive",
+                  "file=target.qcow2,if=virtio,format=qcow2",
+                  "-monitor", "unix:monitor.sock,server=on,wait=off",
+                  "-qmp", "unix:qmp.sock,server=on,wait=off", "-device", "qemu-xhci",
+                  "-device", "usb-tablet"]
+          args += ["-accel", "tcg,thread=multi", "-cpu", "max"]
+          if os.environ["FIRMWARE"] == "uefi":
+              firmware = Path("/usr/share/OVMF/OVMF_CODE_4M.fd")
+              assert firmware.is_file(), str(firmware)
+              shutil.copyfile("/usr/share/OVMF/OVMF_VARS_4M.fd", "vars.fd")
+              args += ["-drive", f"if=pflash,unit=0,format=raw,readonly=on,file={firmware}",
+                       "-drive", "if=pflash,unit=1,format=raw,file=vars.fd"]
+          with open("evidence/qemu.log", "w") as qemu_log:
+              vm = subprocess.Popen(args, stdout=qemu_log, stderr=subprocess.STDOUT)
+              try:
+                  for _ in range(100):
+                      if Path("monitor.sock").exists():
+                          break
+                      assert vm.poll() is None, "QEMU could not start"
+                      time.sleep(0.2)
+                  with socket.socket(socket.AF_UNIX) as monitor:
+                      monitor.settimeout(15)
+                      for _ in range(60):
+                          try:
+                              monitor.connect("monitor.sock")
+                              break
+                          except (FileNotFoundError, ConnectionRefusedError):
+                              assert vm.poll() is None, Path("evidence/qemu.log").read_text()
+                              time.sleep(0.5)
+                      else:
+                          raise RuntimeError("QEMU monitor did not become ready")
+                      def read_prompt():
+                          data = b""
+                          while not data.endswith(b"(qemu) "):
+                              chunk = monitor.recv(4096)
+                              if not chunk:
+                                  raise RuntimeError("QEMU monitor disconnected")
+                              data += chunk
+                          return data
+                      read_prompt()
+                      def send(command):
+                          monitor.sendall((command + "\n").encode())
+                          return read_prompt()
+                      def capture(label):
+                          path = f"evidence/{label}.ppm"
+                          send(f"screendump {path}")
+                          report = subprocess.check_output(
+                              ["tesseract", path, "stdout", "--psm", "11"],
+                              text=True, stderr=subprocess.DEVNULL).strip()
+                          print(f"{label}: {report}", flush=True)
+                          return report
+                      def wait_for(label, pattern, tries):
+                          for _ in range(tries):
+                              if label == "installation":
+                                  send("sendkey shift")
+                              report = capture(label)
+                              if label == "installation" and re.search(r"installation failed|failed to install|bootloader installation error", report, re.I):
+                                  raise RuntimeError("Calamares reported an installation error")
+                              if re.search(pattern, report, re.I):
+                                  return
+                              time.sleep(12)
+                          raise RuntimeError(f"{label} did not contain {pattern}")
+                      wait_for("desktop", r"View installer log|Settings and themes|FemArch on GitHub|Explore the live desktop|Install FemArch Linux", 40)
+                      send("sendkey alt-F2")
+                      time.sleep(3)
+                      for key in "feminstall":
+                          send("sendkey " + key)
+                          time.sleep(0.12)
+                      send("sendkey ret")
+                      wait_for("calamares", r"Welcome to (the )?FemArch|Select (your )?language|Location.*Keyboard|This installer will", 16)
+                      print("Live desktop loaded and Calamares opened.", flush=True)
+                      send("sendkey alt-F10")
+                      time.sleep(3)
+                      with socket.socket(socket.AF_UNIX) as qmp:
+                          qmp.settimeout(15)
+                          qmp.connect("qmp.sock")
+                          stream = qmp.makefile("rwb")
+                          json.loads(stream.readline())
+                          def qcommand(name, **args):
+                              stream.write((json.dumps({"execute": name, "arguments": args}) + "\n").encode())
+                              stream.flush()
+                              while True:
+                                  result = json.loads(stream.readline())
+                                  if "event" not in result:
+                                      assert "error" not in result, result
+                                      return result
+                          qcommand("qmp_capabilities")
+                          def click_word(label, word, attempts=8):
+                              for _ in range(attempts):
+                                  capture(label)
+                                  path = f"evidence/{label}.ppm"
+                                  subprocess.run(["convert", path, "-resize", "200%", "-colorspace", "Gray",
+                                                  "-contrast-stretch", "1%x1%", "ocr.png"], check=True)
+                                  tsv = subprocess.check_output(
+                                      ["tesseract", "ocr.png", "stdout", "--psm", "11", "tsv"],
+                                      text=True, stderr=subprocess.DEVNULL)
+                                  with open(path, "rb") as f:
+                                      assert f.readline().strip() == b"P6"
+                                      width, height = map(int, f.readline().split())
+                                  matches = []
+                                  for row in tsv.splitlines():
+                                      fields = row.split("\t")
+                                      if len(fields) == 12 and re.fullmatch(word, fields[11].strip("><»"), re.I):
+                                          x, y, w, h = map(int, fields[6:10])
+                                          if "Next" not in word or (x > width and y > height):
+                                              matches.append(((x + w // 2) // 2, (y + h // 2) // 2))
+                                  if matches:
+                                      click(*matches[-1], width, height)
+                                      return
+                                  time.sleep(4)
+                              raise RuntimeError(f"No button matching {word} on {label}")
+                          def click(x, y, width=1280, height=800):
+                            qcommand("input-send-event", events=[
+                                {"type":"abs","data":{"axis":"x","value":int(x*32767/width)}},
+                                {"type":"abs","data":{"axis":"y","value":int(y*32767/height)}}])
+                            time.sleep(0.3)
+                            for down in [True, False]:
+                                qcommand("input-send-event", events=[
+                                    {"type":"btn","data":{"button":"left","down":down}}])
+                                time.sleep(0.15)
+                          def keys(items):
+                              for key in items:
+                                  send("sendkey " + key)
+                                  time.sleep(0.18)
+                          for label in ["welcome", "timezone", "keyboard"]:
+                              click_word(label, r"Next|Nex|Nex[tf>]")
+                              time.sleep(3)
+                          click_word("partition", r"Erase")
+                          time.sleep(2)
+                          capture("partition-selected")
+                          click(1002, 652)
+                          time.sleep(3)
+                          capture("users")
+                          keys("vmtester")
+                          keys(["tab", "ctrl-a"])
+                          keys("vmtester")
+                          keys(["tab", "ctrl-a"])
+                          keys("femarchvm")
+                          keys(["tab"])
+                          keys("femarchvm2026")
+                          keys(["tab"])
+                          keys("femarchvm2026")
+                          capture("users-filled")
+                          click(1002, 652)
+                          time.sleep(3)
+                          capture("summary")
+                          click(1002, 731)
+                          time.sleep(2)
+                          wait_for("confirmation", r"Install Now|Continue with Install", 10)
+                          click_word("confirm-button", r"Now|Now!", attempts=10)
+                          wait_for("installation", r"All done|installation is complete|successfully installed", 100)
+                          print("Calamares finished installing to the disposable disk.", flush=True)
+
+              finally:
+                  vm.terminate()
+                  vm.wait(timeout=20)
+                  print(Path("evidence/qemu.log").read_text(), flush=True)
+          PY
+        env:
+          FIRMWARE: ${{ matrix.firmware }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iso-boot-evidence-${{ matrix.firmware }}
+          path: evidence/

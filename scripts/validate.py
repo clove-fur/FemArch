@@ -24,13 +24,10 @@ branding = yaml.safe_load((branding_dir / "branding.desc").read_text())
 assert branding.get("slideshow") == "show.qml"
 assert branding.get("slideshowAPI") == 2
 assert (branding_dir / "show.qml").is_file()
-unpackfs = yaml.safe_load((cal / "modules/unpackfs.conf").read_text())
-assert isinstance(unpackfs.get("unpack"), list) and len(unpackfs["unpack"]) == 1
-assert unpackfs["unpack"][0] == {
-    "source": "/usr/share/femarch/install.sfs",
-    "sourcefs": "squashfs",
-    "destination": "",
-}
+extract = yaml.safe_load((cal / "modules/extract.conf").read_text())
+assert extract["dontChroot"] is True
+assert "/usr/bin/unsquashfs" in extract["script"][0]
+assert "dev proc sys run boot/efi" in extract["script"][0]
 recipes = (root / "packaging/calamares/PKGBUILD").read_text()
 modules = set(re.search(r"^ +([a-z|]+)\) ;;", recipes, re.M)[1].split("|"))
 for phase in settings["sequence"]:
@@ -49,7 +46,7 @@ mounts = yaml.safe_load((cal / "modules/mount.conf").read_text())["extraMounts"]
 assert {"/dev", "/proc", "/sys", "/run/udev"} <= {entry["mountPoint"] for entry in mounts}
 assert any(entry.get("efi") and entry["fs"] == "efivarfs" for entry in mounts)
 jobs = settings["sequence"][1]["exec"]
-assert jobs.index("mount") < jobs.index("shellprocess@target") < jobs.index("unpackfs")
+assert jobs.index("mount") < jobs.index("shellprocess@target") < jobs.index("shellprocess@extract") < jobs.index("machineid")
 assert jobs.index("bootloader") < jobs.index("shellprocess@boot") < jobs.index("umount")
 instances = {
     f"{item['module']}@{item['id']}": item["config"] for item in settings["instances"]

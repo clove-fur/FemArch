@@ -16,7 +16,7 @@ build() {
     for dir in calamares/src/modules/*/; do
         module=${dir%/}
         case ${module##*/} in
-            welcome|locale|keyboard|partition|users|summary|mount|unpackfs|machineid|localecfg|fstab|shellprocess|hwclock|bootloader|umount|finished) ;;
+            welcome|locale|keyboard|partition|users|summary|mount|machineid|localecfg|fstab|shellprocess|hwclock|bootloader|umount|finished) ;;
             *) skipped+=("${module##*/}");;
         esac
     done
