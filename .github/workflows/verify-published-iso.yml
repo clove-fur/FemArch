@@ -16,7 +16,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: femarch-iso
-          run-id: 46305295913
+          run-id: 46313845421
           github-token: ${{ github.token }}
           path: image
       - name: Verify image checksum
@@ -139,7 +139,7 @@ jobs:
                                       fields = row.split("\t")
                                       if len(fields) == 12 and re.fullmatch(word, fields[11].strip("><»"), re.I):
                                           x, y, w, h = map(int, fields[6:10])
-                                          if "Next" not in word or (x > width and y > height):
+                                          if "Next" not in word or (x > width and y > height * 1.4):
                                               matches.append(((x + w // 2) // 2, (y + h // 2) // 2))
                                   if matches:
                                       click(*matches[-1], width, height)
@@ -160,12 +160,11 @@ jobs:
                                   send("sendkey " + key)
                                   time.sleep(0.18)
                           for label in ["welcome", "timezone", "keyboard"]:
-                              click_word(label, r"Next|Nex|Nex[tf>]")
+                              click_word(label, r"Next|Nex|Nex[tf>]|xt|ext")
                               time.sleep(3)
                           click_word("partition", r"Erase")
                           time.sleep(2)
-                          capture("partition-selected")
-                          click(1002, 652)
+                          click_word("partition-selected", r"Next|Nex|xt|ext")
                           time.sleep(3)
                           capture("users")
                           keys("vmtester")
@@ -177,11 +176,9 @@ jobs:
                           keys("femarchvm2026")
                           keys(["tab"])
                           keys("femarchvm2026")
-                          capture("users-filled")
-                          click(1002, 652)
+                          click_word("users-filled", r"Next|Nex|xt|ext")
                           time.sleep(3)
-                          capture("summary")
-                          click(1002, 731)
+                          click_word("summary", r"Install|nstall|stall")
                           time.sleep(2)
                           wait_for("confirmation", r"Install Now|Continue with Install", 10)
                           click_word("confirm-button", r"Now|Now!", attempts=10)
