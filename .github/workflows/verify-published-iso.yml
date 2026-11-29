@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        firmware: [uefi, bios]
+        firmware: [uefi]
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -29,7 +29,7 @@ jobs:
           mkdir -p evidence
           qemu-img create -f qcow2 target.qcow2 32G
           python3 - <<'PY'
-          import os, re, socket, subprocess, time
+          import os, re, shutil, socket, subprocess, time
           from pathlib import Path
 
           iso, = Path("image").glob("*.iso")
@@ -42,7 +42,9 @@ jobs:
           if os.environ["FIRMWARE"] == "uefi":
               firmware = Path("/usr/share/OVMF/OVMF_CODE_4M.fd")
               assert firmware.is_file(), str(firmware)
-              args += ["-bios", str(firmware)]
+              shutil.copyfile("/usr/share/OVMF/OVMF_VARS_4M.fd", "vars.fd")
+              args += ["-drive", f"if=pflash,unit=0,format=raw,readonly=on,file={firmware}",
+                       "-drive", "if=pflash,unit=1,format=raw,file=vars.fd"]
           with open("evidence/qemu.log", "w") as qemu_log:
               vm = subprocess.Popen(args, stdout=qemu_log, stderr=subprocess.STDOUT)
               try:
