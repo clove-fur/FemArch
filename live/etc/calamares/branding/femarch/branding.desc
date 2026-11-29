@@ -23,3 +23,5 @@ style:
   sidebarText: "#eeeeee"
   sidebarTextSelect: "#17171a"
   sidebarTextHighlight: "#eeeae5"
+slideshow: "show.qml"
+slideshowAPI: 2
