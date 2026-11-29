@@ -7,7 +7,7 @@ permissions:
 jobs:
   boot:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -23,21 +23,21 @@ jobs:
         run: cd image && sha256sum -c *.iso.sha256
       - name: Install VM tools
         run: sudo apt-get update && sudo apt-get install -y qemu-system-x86 qemu-utils ovmf tesseract-ocr
-      - name: Boot published ISO and open Calamares
+      - name: Install offline to a disposable VM disk
         shell: bash
         run: |
           mkdir -p evidence
           qemu-img create -f qcow2 target.qcow2 32G
           python3 - <<'PY'
-          import os, re, shutil, socket, subprocess, time
+          import json, os, re, shutil, socket, subprocess, time
           from pathlib import Path
 
           iso, = Path("image").glob("*.iso")
           args = ["qemu-system-x86_64", "-machine", "q35", "-m", "6144", "-smp", "2",
                   "-display", "none", "-vga", "virtio", "-nic", "none",
-                  "-boot", "order=d", "-cdrom", str(iso), "-drive",
+                  "-boot", "order=c,once=d", "-cdrom", str(iso), "-drive",
                   "file=target.qcow2,if=virtio,format=qcow2",
-                  "-monitor", "unix:monitor.sock,server=on,wait=off"]
+                  "-monitor", "unix:monitor.sock,server=on,wait=off",\n                  "-qmp", "unix:qmp.sock,server=on,wait=off", "-device", "qemu-xhci",\n                  "-device", "usb-tablet"]
           args += ["-accel", "tcg,thread=multi", "-cpu", "max"]
           if os.environ["FIRMWARE"] == "uefi":
               firmware = Path("/usr/share/OVMF/OVMF_CODE_4M.fd")
@@ -100,6 +100,77 @@ jobs:
                       send("sendkey ret")
                       wait_for("calamares", r"Welcome to (the )?FemArch|Select (your )?language|Location.*Keyboard|This installer will", 16)
                       print("Live desktop loaded and Calamares opened.", flush=True)
+                      with socket.socket(socket.AF_UNIX) as qmp:
+                          qmp.settimeout(15)
+                          qmp.connect("qmp.sock")
+                          stream = qmp.makefile("rwb")
+                          json.loads(stream.readline())
+                          def qcommand(name, **args):
+                              stream.write((json.dumps({"execute": name, "arguments": args}) + "\n").encode())
+                              stream.flush()
+                              while True:
+                                  result = json.loads(stream.readline())
+                                  if "event" not in result:
+                                      assert "error" not in result, result
+                                      return result
+                          qcommand("qmp_capabilities")
+                          def click_word(label, word, attempts=8):
+                              for _ in range(attempts):
+                                  capture(label)
+                                  path = f"evidence/{label}.ppm"
+                                  tsv = subprocess.check_output(
+                                      ["tesseract", path, "stdout", "--psm", "11", "tsv"],
+                                      text=True, stderr=subprocess.DEVNULL)
+                                  with open(path, "rb") as f:
+                                      assert f.readline().strip() == b"P6"
+                                      width, height = map(int, f.readline().split())
+                                  matches = []
+                                  for row in tsv.splitlines():
+                                      fields = row.split("\t")
+                                      if len(fields) == 12 and re.fullmatch(word, fields[11], re.I):
+                                          x, y, w, h = map(int, fields[6:10])
+                                          matches.append((x + w // 2, y + h // 2))
+                                  if matches:
+                                      x, y = matches[-1]
+                                      qcommand("input-send-event", events=[
+                                          {"type":"abs","data":{"axis":"x","value":int(x*32767/width)}},
+                                          {"type":"abs","data":{"axis":"y","value":int(y*32767/height)}}])
+                                      time.sleep(0.3)
+                                      for down in [True, False]:
+                                          qcommand("input-send-event", events=[
+                                              {"type":"btn","data":{"button":"left","down":down}}])
+                                          time.sleep(0.15)
+                                      return
+                                  time.sleep(4)
+                              raise RuntimeError(f"No button matching {word} on {label}")
+                          def keys(items):
+                              for key in items:
+                                  send("sendkey " + key)
+                                  time.sleep(0.18)
+                          for label in ["welcome", "timezone", "keyboard"]:
+                              click_word(label, r"Next")
+                              time.sleep(3)
+                          click_word("partition", r"Erase")
+                          time.sleep(2)
+                          click_word("partition-selected", r"Next")
+                          time.sleep(3)
+                          click_word("users", r"(computer|name)[:?]?", attempts=2)
+                          keys(["tab"])
+                          keys("vmtester")
+                          keys(["tab"])
+                          # Calamares derives login and host names from the full name.
+                          keys(["tab", "tab"])
+                          keys("femarchvm2026")
+                          keys(["tab"])
+                          keys("femarchvm2026")
+                          click_word("users-filled", r"Next")
+                          time.sleep(3)
+                          click_word("summary", r"Install")
+                          time.sleep(2)
+                          click_word("confirmation", r"(now|Install)")
+                          wait_for("installation", r"All done|installation is complete|successfully installed", 55)
+                          print("Calamares finished installing to the disposable disk.", flush=True)
+
               finally:
                   vm.terminate()
                   vm.wait(timeout=20)
