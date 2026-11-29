@@ -32,6 +32,13 @@ cp -a packaging "$work/packaging"
 for recipe in calamares yay-bin paru-bin; do
     (cd "$work/packaging/$recipe" && PKGDEST="$repo" makepkg --syncdeps --noconfirm)
 done
+calamares_packages=("$repo"/calamares-*.pkg.tar.zst)
+(( ${#calamares_packages[@]} == 1 )) || die 'Expected one Calamares package.'
+bsdtar -tf "${calamares_packages[0]}" > "$work/calamares-files"
+for module in welcome locale keyboard partition users summary mount unpackfs machineid localecfg fstab shellprocess hwclock bootloader umount finished; do
+    grep -Eq "/$module/module[.]desc$" "$work/calamares-files" ||
+        die "Calamares build skipped the $module module."
+done
 repo-add "$repo/femarch-build.db.tar.gz" "$repo"/*.pkg.tar.*
 cp pacman.conf "$profile/pacman.conf"
 # Escape spaces in the file URI.
@@ -39,7 +46,7 @@ repo_uri=$(python3 -c 'import pathlib,sys; print(pathlib.Path(sys.argv[1]).as_ur
 printf '\n[femarch-build]\nSigLevel = Optional TrustAll\nServer = %s\n' "$repo_uri" >> "$profile/pacman.conf"
 
 mapfile -t desktop < packages.x86_64
-mapfile -t live_packages < <(cat "$profile/packages.x86_64" packages.x86_64; printf '%s\n' calamares sddm xorg-server breeze)
+mapfile -t live_packages < <(cat "$profile/packages.x86_64" packages.x86_64; printf '%s\n' calamares sddm xorg-server xorg-setxkbmap breeze)
 printf '%s\n' "${live_packages[@]}" | awk 'NF && $1 !~ /^#/' | sort -u > "$profile/packages.x86_64"
 mapfile -t live_packages < "$profile/packages.x86_64"
 mkdir "$work/pacman-db"
@@ -50,6 +57,7 @@ for package in "${live_packages[@]}"; do
 done
 
 sudo pacstrap -K -C "$profile/pacman.conf" "$target" "${desktop[@]}"
+sudo rm -f "$target/etc/os-release"
 sudo cp -a airootfs/. "$target/"
 sudo install -m644 pacman.conf "$target/etc/pacman.conf"
 # Preserve the regular mkinitcpio configuration and add Plymouth following KMS.
@@ -86,13 +94,15 @@ sudo install -d "$target/var/cache/pacman/pkg"
 cat > "$work/target-firstboot.service" <<'SERVICE'
 [Unit]
 Description=Initialize the local pacman keyring
-ConditionPathExists=!/etc/pacman.d/gnupg/pubring.gpg
+ConditionPathExists=!/var/lib/femarch/keyring-ready
 After=systemd-random-seed.service
 Before=ly@tty1.service
 [Service]
 Type=oneshot
 ExecStart=/usr/bin/pacman-key --init
 ExecStart=/usr/bin/pacman-key --populate archlinux
+StateDirectory=femarch
+ExecStart=/usr/bin/touch /var/lib/femarch/keyring-ready
 [Install]
 WantedBy=multi-user.target
 SERVICE
