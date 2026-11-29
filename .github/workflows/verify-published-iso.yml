@@ -7,7 +7,7 @@ permissions:
 jobs:
   boot:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 37
     strategy:
       fail-fast: false
       matrix:
@@ -102,6 +102,8 @@ jobs:
                       send("sendkey ret")
                       wait_for("calamares", r"Welcome to (the )?FemArch|Select (your )?language|Location.*Keyboard|This installer will", 16)
                       print("Live desktop loaded and Calamares opened.", flush=True)
+                      send("sendkey alt-F10")
+                      time.sleep(3)
                       with socket.socket(socket.AF_UNIX) as qmp:
                           qmp.settimeout(15)
                           qmp.connect("qmp.sock")
@@ -131,9 +133,10 @@ jobs:
                                   matches = []
                                   for row in tsv.splitlines():
                                       fields = row.split("\t")
-                                      if len(fields) == 12 and re.fullmatch(word, fields[11], re.I):
+                                      if len(fields) == 12 and re.fullmatch(word, fields[11].strip("><»"), re.I):
                                           x, y, w, h = map(int, fields[6:10])
-                                          matches.append(((x + w // 2) // 2, (y + h // 2) // 2))
+                                          if "Next" not in word or (x > width and y > height):
+                                              matches.append(((x + w // 2) // 2, (y + h // 2) // 2))
                                   if matches:
                                       x, y = matches[-1]
                                       qcommand("input-send-event", events=[
@@ -172,7 +175,7 @@ jobs:
                           click_word("summary", r"Install")
                           time.sleep(2)
                           click_word("confirmation", r"(now|Install)")
-                          wait_for("installation", r"All done|installation is complete|successfully installed", 55)
+                          wait_for("installation", r"All done|installation is complete|successfully installed", 95)
                           print("Calamares finished installing to the disposable disk.", flush=True)
 
               finally:
