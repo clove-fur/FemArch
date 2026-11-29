@@ -58,7 +58,7 @@ done
 
 sudo pacstrap -K -C "$profile/pacman.conf" "$target" "${desktop[@]}"
 sudo rm -f "$target/etc/os-release"
-sudo cp -a airootfs/. "$target/"
+sudo cp -a --no-preserve=ownership airootfs/. "$target/"
 sudo install -m644 pacman.conf "$target/etc/pacman.conf"
 # Preserve the regular mkinitcpio configuration and add Plymouth following KMS.
 sudo sed -E -i '/^[[:space:]]*HOOKS=/{s/\bautodetect[[:space:]]+//;s/\bkms\b/kms plymouth/;}' "$target/etc/mkinitcpio.conf"
@@ -80,7 +80,7 @@ sudo arch-chroot "$target" flatpak remote-add --system --if-not-exists \
 sudo arch-chroot "$target" yay --version
 sudo arch-chroot "$target" paru --version
 python3 scripts/artwork.py "$project/airootfs/usr/share/femarch/mascot.png" "$work/artwork"
-sudo install -m644 "$work/artwork/"{midnight,pearl}.png "$target/usr/share/femarch/"
+sudo install -m644 "$work/artwork/"{midnight,pearl,stripes}.png "$target/usr/share/femarch/"
 sudo install -m644 "$work/artwork/mascot.png" "$target/usr/share/plymouth/themes/femarch/"
 sudo arch-chroot "$target" mkinitcpio -P
 for kernel in linux-zen linux; do
@@ -112,9 +112,15 @@ sudo systemctl --root="$target" enable femarch-keyring.service
 cp -a airootfs/. "$profile/airootfs/"
 cp -a live/. "$profile/airootfs/"
 sudo visudo -cf "$profile/airootfs/etc/sudoers.d/femarch-live"
-cp "$work/artwork/"{midnight,pearl}.png "$profile/airootfs/usr/share/femarch/"
+cp "$work/artwork/"{midnight,pearl,stripes}.png "$profile/airootfs/usr/share/femarch/"
 cp "$work/artwork/mascot.png" "$profile/airootfs/usr/share/plymouth/themes/femarch/"
 cp airootfs/usr/share/femarch/mascot.png "$profile/airootfs/etc/calamares/branding/femarch/"
+# Verify the installed boot tools before packing the offline payload.
+for tool in grub-install grub-mkconfig grub-script-check mkinitcpio locale-gen; do
+    sudo test -x "$target/usr/bin/$tool" || die "Offline image is missing $tool"
+done
+sudo test -d "$target/usr/lib/grub/i386-pc" || die 'Offline image is missing BIOS GRUB modules.'
+sudo test -d "$target/usr/lib/grub/x86_64-efi" || die 'Offline image is missing UEFI GRUB modules.'
 sudo mksquashfs "$target" "$profile/airootfs/usr/share/femarch/install.sfs" -noappend -comp zstd
 sudo rm -rf --one-file-system -- "$target"
 cp pacman.conf "$profile/airootfs/etc/pacman.conf"

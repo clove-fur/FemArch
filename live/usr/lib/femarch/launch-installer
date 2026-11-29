@@ -1,4 +1,10 @@
 #!/bin/bash
-set -eu
+set -euo pipefail
 [[ -r /usr/share/femarch/install.sfs ]] || { echo 'Offline image missing.' >&2; exit 1; }
-exec sudo /usr/bin/env QT_QPA_PLATFORM=xcb /usr/bin/calamares
+state=${XDG_STATE_HOME:-$HOME/.local/state}/femarch
+umask 077
+mkdir -p -- "$state"
+exec {lock}>"$state/installer.lock"
+flock -n "$lock" || { echo 'Calamares is already open.' >&2; exit 1; }
+sudo -n /usr/bin/env QT_QPA_PLATFORM=xcb /usr/bin/calamares -D8 2>&1 |
+    tee "$state/calamares.log"

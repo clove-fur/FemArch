@@ -7,14 +7,14 @@ from PyQt6.QtCore import Qt, QUrl, QTimer
 from PyQt6.QtGui import QDesktopServices, QIcon, QPixmap
 from PyQt6.QtWidgets import (
     QApplication, QDialog, QLabel, QLineEdit, QListWidget, QMessageBox,
-    QPushButton, QVBoxLayout,
+    QPushButton, QPlainTextEdit, QVBoxLayout,
 )
 
 ASSETS = Path("/usr/share/femarch")
 HOME = Path.home() / ".config" / "femarch"
 REPO = "https://github.com/jaydenderksderks-code/FemArch"
 CHARS = ("😀 🙂 😂 💖 💜 🐈 ✨ 🌙 🎮 ♡ ♥ ☆ ★ ↑ ↓ ← → ↔ ✓ • :3 :33 UwU "
-         "OwO ^w^ (^///^) (>_<) (≧▽≦) (◕‿◕) (╥﹏╥)").split()
+         "OwO ^w^ (^///^) (>w<) (>_<) (≧▽≦) (◕‿◕) (╥﹏╥)").split()
 
 
 def launch(*args):
@@ -32,6 +32,26 @@ def button(label, callback):
 
 def command(label, *args):
     button(label, lambda: launch(*args))
+
+
+def show_installer_log():
+    state = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state")
+    path = state / "femarch/calamares.log"
+    try:
+        with path.open("rb") as log:
+            log.seek(max(0, path.stat().st_size - 512 * 1024))
+            output = log.read().decode("utf-8", errors="replace")
+    except OSError:
+        QMessageBox.information(dialog, "Installer log", "Launch Calamares first to create a log.")
+        return
+    viewer = QDialog(dialog)
+    viewer.setWindowTitle("Calamares installer log")
+    viewer.resize(780, 500)
+    contents = QPlainTextEdit(output)
+    contents.setReadOnly(True)
+    contents.verticalScrollBar().setValue(contents.verticalScrollBar().maximum())
+    QVBoxLayout(viewer).addWidget(contents)
+    viewer.exec()
 
 
 def first_run():
@@ -118,6 +138,7 @@ elif mode == "welcome":
         layout.addWidget(intro)
         command("Install FemArch Linux", "feminstall")
         layout.itemAt(layout.count() - 1).widget().setObjectName("install")
+        button("View installer log", show_installer_log)
     else:
         layout.addWidget(QLabel("FemArch Linux · Rolling release · KDE Plasma"))
         command("Update system", "kitty", "femupdate")
@@ -133,6 +154,7 @@ else:
     command("Update system", "kitty", "femupdate")
     command("Apply FemArch Midnight", "femtheme", "dark")
     command("Apply FemArch Pearl", "femtheme", "light")
+    command("Apply UwU Stripes", "femtheme", "stripes")
     quiet = HOME / "quiet"
 
     def toggle_fetch():

@@ -22,6 +22,10 @@ The installed system uses Ly and requires the account password. The live desktop
 
 Plasma defaults to US International AltGr. Alt+Shift cycles through that layout, US QWERTY and Dutch QWERTY. Right Ctrl is Compose. Press Super+. for the clipboard character picker. Use `femhelp` for the available commands. `femupdate` updates official packages and Flatpaks. Yay and Paru are available for user-managed AUR packages.
 
+Choose **UwU Stripes** in FemArch Settings or run `femtheme stripes` for the black-and-white striped wallpaper with pink accents. Use `femtheme dark` to return to the original wallpaper.
+
+If Calamares stops, use **View installer log** in FemArch Welcome before rebooting. Copy the error and the lines immediately above it. The live session also saves the full log to `~/.local/state/femarch/calamares.log`.
+
 ## Verify in a VM
 
 ```bash
