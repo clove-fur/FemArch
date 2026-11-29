@@ -61,13 +61,13 @@ sudo rm -f "$target/etc/os-release"
 sudo cp -a airootfs/. "$target/"
 sudo install -m644 pacman.conf "$target/etc/pacman.conf"
 # Preserve the regular mkinitcpio configuration and add Plymouth following KMS.
-sudo sed -E -i '/^[[:space:]]*HOOKS=/s/\bkms\b/kms plymouth/' "$target/etc/mkinitcpio.conf"
+sudo sed -E -i '/^[[:space:]]*HOOKS=/{s/\bautodetect[[:space:]]+//;s/\bkms\b/kms plymouth/;}' "$target/etc/mkinitcpio.conf"
 grep -Eq '^HOOKS=.*plymouth' "$target/etc/mkinitcpio.conf" || die 'Could not add Plymouth to mkinitcpio HOOKS.'
 sudo install -d "$target/etc/default" "$target/etc/sudoers.d"
 sudo install -m644 scripts/grub-default "$target/etc/default/grub"
 printf '%%wheel ALL=(ALL:ALL) ALL\n' | sudo tee "$target/etc/sudoers.d/10-wheel" >/dev/null
 sudo chmod 440 "$target/etc/sudoers.d/10-wheel"
-sudo visudo -c -R "$target"
+sudo arch-chroot "$target" visudo -c
 sudo systemctl --root="$target" enable NetworkManager.service bluetooth.service ly@tty1.service ufw.service
 sudo systemctl --root="$target" mask getty@tty1.service
 sudo arch-chroot "$target" usermod -L root

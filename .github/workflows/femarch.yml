@@ -19,7 +19,7 @@ jobs:
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
         with:
           path: .ccache
           key: femarch-ccache-${{ github.sha }}
@@ -44,6 +44,11 @@ jobs:
             mkdir -p /source/out
             cp /home/builder/femarch/out/* /source/out/
           '
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: .ccache
+          key: femarch-ccache-${{ github.sha }}
       - uses: actions/upload-artifact@v4
         with:
           name: femarch-iso
