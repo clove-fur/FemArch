@@ -1,0 +1,134 @@
+#!/usr/bin/python
+import os
+import sys
+from pathlib import Path
+from subprocess import Popen, check_call, SubprocessError
+from PyQt6.QtCore import Qt, QUrl, QTimer
+from PyQt6.QtGui import QDesktopServices, QIcon, QPixmap
+from PyQt6.QtWidgets import (
+    QApplication, QDialog, QLabel, QLineEdit, QListWidget, QMessageBox,
+    QPushButton, QVBoxLayout,
+)
+
+ASSETS = Path("/usr/share/femarch")
+HOME = Path.home() / ".config" / "femarch"
+REPO = "https://github.com/jaydenderksderks-code/FemArch"
+CHARS = ("😀 🙂 😂 💖 💜 🐈 ✨ 🌙 🎮 ♡ ♥ ☆ ★ ↑ ↓ ← → ↔ ✓ • :3 :33 UwU "
+         "OwO ^w^ (^///^) (>_<) (≧▽≦) (◕‿◕) (╥﹏╥)").split()
+
+
+def launch(*args):
+    try:
+        Popen(args)
+    except OSError as error:
+        QMessageBox.critical(dialog, "FemArch", str(error))
+
+
+def button(label, callback):
+    item = QPushButton(label)
+    item.clicked.connect(callback)
+    layout.addWidget(item)
+
+
+def command(label, *args):
+    button(label, lambda: launch(*args))
+
+
+def first_run():
+    marker = HOME / "initialized"
+    if marker.exists():
+        return
+    try:
+        check_call(["plasma-apply-wallpaperimage", str(ASSETS / "midnight.png")])
+        HOME.mkdir(parents=True, exist_ok=True)
+        marker.touch()
+        launch("femwelcome")
+    except (OSError, SubprocessError) as error:
+        print(f"FemArch desktop initialization: {error}", file=sys.stderr)
+
+
+app = QApplication(sys.argv)
+app.setDesktopFileName("org.femarch." + sys.argv[1])
+app.setWindowIcon(QIcon.fromTheme("femarch"))
+dialog = QDialog()
+layout = QVBoxLayout(dialog)
+mode = sys.argv[1]
+if mode == "first-run":
+    QTimer.singleShot(1500, lambda: (first_run(), app.quit()))
+    sys.exit(app.exec())
+
+dialog.setWindowTitle("FemArch " + {"settings": "Settings", "welcome": "Welcome",
+                                    "picker": "Characters"}[mode])
+dialog.setMinimumWidth(370)
+if mode == "picker":
+    search = QLineEdit(placeholderText="Search characters or names")
+    items = QListWidget()
+    status = QLabel("Double-click a character or press Enter to copy.")
+    names = dict(zip(CHARS, ("smile happy laugh pink-heart purple-heart cat sparkles "
+                              "moon game heart heart star star up down left right "
+                              "arrows check bullet").split()))
+
+    def refresh():
+        query = search.text().casefold()
+        items.clear()
+        items.addItems([c for c in CHARS if query in (c + " " + names.get(c, "")).casefold()])
+        items.setCurrentRow(0)
+
+    def copy():
+        item = items.currentItem()
+        if item is not None:
+            app.clipboard().setText(item.text())
+            status.setText(f"Copied {item.text()}")
+
+    search.textChanged.connect(refresh)
+    search.returnPressed.connect(copy)
+    items.itemActivated.connect(lambda _: copy())
+    layout.addWidget(search)
+    layout.addWidget(items)
+    layout.addWidget(status)
+    refresh()
+    button("Copy", copy)
+elif mode == "welcome":
+    logo = QLabel()
+    logo.setPixmap(QPixmap(str(ASSETS / "mascot.png")).scaled(
+        180, 180, Qt.AspectRatioMode.KeepAspectRatio,
+        Qt.TransformationMode.SmoothTransformation))
+    layout.addWidget(logo, alignment=Qt.AlignmentFlag.AlignHCenter)
+    layout.addWidget(QLabel("FemArch Linux · Rolling release · KDE Plasma"))
+    if os.path.isfile("/run/femarch/live"):
+        command("Install FemArch", "feminstall")
+    else:
+        command("Update system", "kitty", "femupdate")
+    command("Settings and themes", "femsettings")
+    button("FemArch on GitHub", lambda: QDesktopServices.openUrl(QUrl(REPO)))
+    button("ArchWiki", lambda: QDesktopServices.openUrl(QUrl("https://wiki.archlinux.org/")))
+else:
+    command("Appearance", "systemsettings", "kcm_colors")
+    command("Wallpaper", "systemsettings", "kcm_wallpaper")
+    command("Keyboard layouts", "systemsettings", "kcm_keyboard")
+    command("Power and performance profiles", "systemsettings", "kcm_powerdevilprofilesconfig")
+    command("System information", "kinfocenter")
+    command("Update system", "kitty", "femupdate")
+    command("Apply FemArch Midnight", "femtheme", "dark")
+    command("Apply FemArch Pearl", "femtheme", "light")
+    quiet = HOME / "quiet"
+
+    def toggle_fetch():
+        try:
+            if quiet.exists():
+                quiet.unlink()
+            else:
+                HOME.mkdir(parents=True, exist_ok=True)
+                quiet.touch()
+            fetch.setText(fetch_label())
+        except OSError as error:
+            QMessageBox.critical(dialog, "FemArch", str(error))
+
+    def fetch_label():
+        return ("Show" if quiet.exists() else "Hide") + " terminal system summary"
+
+    button(fetch_label(), toggle_fetch)
+    fetch = layout.itemAt(layout.count() - 1).widget()
+
+dialog.show()
+sys.exit(app.exec())

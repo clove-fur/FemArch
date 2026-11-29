@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=FemArch Characters
+Exec=fempicker
+Icon=femarch
+Categories=Utility;
+X-KDE-Shortcuts=Meta+.

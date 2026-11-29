@@ -1,0 +1,34 @@
+pkgname=calamares
+pkgver=3.3.14
+pkgrel=1
+pkgdesc='Calamares offline system installer'
+arch=(x86_64)
+url=https://calamares.io/
+license=(GPL-3.0-or-later LGPL-3.0-or-later)
+depends=(qt6-base qt6-declarative qt6-svg qt6-wayland kcoreaddons kpmcore
+         yaml-cpp polkit-qt6 python boost-libs rsync squashfs-tools
+         dosfstools e2fsprogs util-linux grub efibootmgr)
+makedepends=(git cmake ninja extra-cmake-modules qt6-tools boost)
+source=("calamares::git+https://github.com/calamares/calamares.git#commit=21ea803527735cfaf54fa6059e71d1ef65004864")
+sha256sums=(SKIP)
+build() {
+    local dir module skipped=()
+    for dir in calamares/src/modules/*/; do
+        module=${dir%/}
+        case ${module##*/} in
+            welcome|locale|keyboard|partition|users|summary|mount|unpackfs|machineid|localecfg|fstab|shellprocess|hwclock|bootloader|umount|finished) ;;
+            *) skipped+=("${module##*/}");;
+        esac
+    done
+    local skip
+    printf -v skip '%s;' "${skipped[@]}"
+    cmake -S calamares -B build -G Ninja \
+        -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \
+        -DCMAKE_INSTALL_LIBDIR=lib -DWITH_QT6=ON -DWITH_PYBIND11=OFF \
+        -DBUILD_TESTING=OFF -DBUILD_SCHEMA_TESTING=OFF -DBUILD_CRASH_REPORTING=OFF \
+        -DINSTALL_CONFIG=OFF -DSKIP_MODULES="${skip%;}"
+    cmake --build build
+}
+package() {
+    DESTDIR="$pkgdir" cmake --install build
+}

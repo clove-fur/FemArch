@@ -1,0 +1,15 @@
+pkgname=yay-bin
+pkgver=13.1.0
+pkgrel=1
+pkgdesc='Yay AUR helper from its upstream binary release'
+arch=(x86_64)
+url=https://github.com/Jguer/yay
+license=(GPL-3.0-only)
+depends=(pacman git)
+provides=(yay)
+conflicts=(yay)
+source=("$url/releases/download/v$pkgver/yay_${pkgver}_x86_64.tar.gz")
+sha256sums=('18acab0ff3aa3927eba21cd774bac52cfd6dd366dc68b0d1a12b10120190cd3c')
+package() {
+    install -Dm755 "yay_${pkgver}_x86_64/yay" "$pkgdir/usr/bin/yay"
+}

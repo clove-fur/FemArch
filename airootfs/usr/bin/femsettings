@@ -1,0 +1,3 @@
+#!/bin/sh
+case "${1:-}" in --help) echo 'Usage: femsettings (open FemArch Settings)'; exit;; '') ;; *) exit 2;; esac
+exec /usr/lib/femarch/desktop.py settings

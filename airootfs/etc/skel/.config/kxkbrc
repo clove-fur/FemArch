@@ -1,0 +1,7 @@
+[Layout]
+Use=true
+LayoutList=us,us,nl
+VariantList=altgr-intl,,
+Options=compose:rctrl,grp:alt_shift_toggle
+ResetOldOptions=true
+DisplayNames=INT,US,NL

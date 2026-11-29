@@ -1,0 +1,3 @@
+#!/bin/bash
+if [[ ${1:-} == --help ]]; then echo 'Usage: femfetch [fastfetch options]'; exit; fi
+exec fastfetch "$@"

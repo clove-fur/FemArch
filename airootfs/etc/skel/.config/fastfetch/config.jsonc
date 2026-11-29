@@ -1,0 +1,1 @@
+{"logo":{"type":"file","source":"/usr/share/femarch/logo.txt","color":{"1":"white"}},"modules":["title","separator","os","kernel","de","shell","cpu","gpu","memory","uptime"]}

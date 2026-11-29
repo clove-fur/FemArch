@@ -1,0 +1,2 @@
+Defaults:femarch env_keep += "DISPLAY XAUTHORITY"
+femarch ALL=(root) NOPASSWD: NOSETENV: /usr/bin/env QT_QPA_PLATFORM=xcb /usr/bin/calamares

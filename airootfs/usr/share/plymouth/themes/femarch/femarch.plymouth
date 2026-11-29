@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=FemArch
+Description=Striped FemArch mascot
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/femarch
+ScriptFile=/usr/share/plymouth/themes/femarch/femarch.script

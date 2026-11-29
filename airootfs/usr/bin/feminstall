@@ -1,0 +1,5 @@
+#!/bin/bash
+set -eu
+case ${1:-} in --help) echo 'Usage: feminstall (launch the live offline installer)'; exit;; '') ;; *) exit 2;; esac
+[[ -f /run/femarch/live && -x /usr/lib/femarch/launch-installer ]] || { echo 'Boot the FemArch USB to start Calamares.' >&2; exit 1; }
+exec /usr/lib/femarch/launch-installer

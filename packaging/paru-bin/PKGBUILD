@@ -1,0 +1,15 @@
+pkgname=paru-bin
+pkgver=2.2.1
+pkgrel=1
+pkgdesc='Paru AUR helper from its upstream binary release'
+arch=(x86_64)
+url=https://github.com/Morganamilo/paru
+license=(GPL-3.0-or-later)
+depends=(pacman git)
+provides=(paru)
+conflicts=(paru)
+source=("$url/releases/download/v$pkgver/paru-v$pkgver-x86_64.tar.zst")
+sha256sums=('dca66fdd2b7c8e0ceff1133dbf5ba552cfa486af88f807170dd9b6ca0909d745')
+package() {
+    install -Dm755 paru "$pkgdir/usr/bin/paru"
+}

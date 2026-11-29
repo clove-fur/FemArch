@@ -1,0 +1,39 @@
+name: FemArch
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y python3-yaml python3-pil
+      - run: bash test.sh
+  iso:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          docker run --rm --privileged -v "$PWD:/source" archlinux:base-devel bash -euc '
+            pacman -Syu --noconfirm archiso arch-install-scripts sudo git python-pillow python-yaml ripgrep
+            sed -i "/^#\[multilib\]/,+1s/^#//" /etc/pacman.conf
+            pacman -Syu --noconfirm
+            useradd -m builder
+            printf "builder ALL=(ALL:ALL) NOPASSWD: ALL\n" >/etc/sudoers.d/builder
+            cp -a /source /home/builder/femarch
+            chown -R builder:builder /home/builder/femarch
+            su builder -c "cd ~/femarch && ./build.sh"
+            mkdir -p /source/out
+            cp /home/builder/femarch/out/* /source/out/
+          '
+      - uses: actions/upload-artifact@v4
+        with:
+          name: femarch-iso
+          path: out/
+          if-no-files-found: error
+          compression-level: 0

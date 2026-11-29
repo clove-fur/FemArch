@@ -1,0 +1,8 @@
+#!/bin/bash
+set -eu
+if ! id femarch >/dev/null 2>&1; then
+    useradd -m -U -s /bin/bash femarch
+    passwd -d femarch >/dev/null
+fi
+install -d -m755 /run/femarch
+touch /run/femarch/live

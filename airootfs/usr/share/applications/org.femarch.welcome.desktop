@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=FemArch Welcome
+Exec=femwelcome
+Icon=femarch
+Categories=Utility;

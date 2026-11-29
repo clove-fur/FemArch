@@ -1,0 +1,11 @@
+#!/bin/bash
+set -eu
+case ${1:-dark} in
+    --help) echo 'Usage: femtheme [dark|light]'; exit;;
+    dark) scheme=BreezeDark; wall=midnight;;
+    light) scheme=BreezeLight; wall=pearl;;
+    *) echo 'Choose dark or light.' >&2; exit 2;;
+esac
+[[ -n ${WAYLAND_DISPLAY:-}${DISPLAY:-} ]] || { echo 'Run femtheme inside Plasma.' >&2; exit 1; }
+plasma-apply-colorscheme "$scheme"
+plasma-apply-wallpaperimage "/usr/share/femarch/$wall.png"

@@ -1,0 +1,10 @@
+[Unit]
+Description=Prepare the FemArch live desktop
+Before=sddm.service
+ConditionPathExists=/run/archiso
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/femarch/live-setup
+RemainAfterExit=yes
+[Install]
+WantedBy=graphical.target

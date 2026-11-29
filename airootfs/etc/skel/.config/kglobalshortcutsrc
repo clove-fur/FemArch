@@ -1,0 +1,5 @@
+[services][org.femarch.picker.desktop]
+_launch=Meta+.
+
+[services][org.kde.plasma.emojier.desktop]
+_launch=none

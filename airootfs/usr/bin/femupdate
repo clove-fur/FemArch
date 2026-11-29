@@ -1,0 +1,5 @@
+#!/bin/bash
+set -eu
+case ${1:-} in --help) echo 'Usage: femupdate (update official packages, then Flatpaks)'; exit;; '') ;; *) exit 2;; esac
+sudo pacman -Syu
+flatpak update

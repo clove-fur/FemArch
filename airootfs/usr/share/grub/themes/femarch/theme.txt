@@ -1,0 +1,11 @@
+title-text: "FemArch Linux"
+desktop-color: "#151518"
++ boot_menu {
+    left = 15%
+    top = 39%
+    width = 70%
+    height = 48%
+    item_color = "#adabb0"
+    selected_item_color = "#ffffff"
+    item_spacing = 10
+}

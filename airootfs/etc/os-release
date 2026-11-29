@@ -1,0 +1,8 @@
+NAME="FemArch Linux"
+PRETTY_NAME="FemArch Linux"
+ID=femarch
+ID_LIKE=arch
+BUILD_ID=rolling
+ANSI_COLOR="1;37"
+LOGO=femarch
+HOME_URL="https://github.com/jaydenderksderks-code/FemArch"

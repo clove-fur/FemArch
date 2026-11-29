@@ -1,0 +1,5 @@
+Window.SetBackgroundTopColor(0.08, 0.08, 0.09);
+Window.SetBackgroundBottomColor(0.08, 0.08, 0.09);
+logo = Sprite(Image("mascot.png"));
+logo.SetX(Window.GetWidth() / 2 - 130);
+logo.SetY(Window.GetHeight() / 2 - 130);

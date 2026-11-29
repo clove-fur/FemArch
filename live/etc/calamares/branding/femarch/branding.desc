@@ -1,0 +1,25 @@
+---
+componentName: femarch
+windowSize: 960px,600px
+windowPlacement: center
+sidebar: widget
+navigation: widget
+strings:
+  productName: FemArch Linux
+  shortProductName: FemArch
+  version: Rolling
+  versionedName: FemArch Linux
+  shortVersionedName: FemArch
+  bootloaderEntryName: FemArch
+  productUrl: https://github.com/jaydenderksderks-code/FemArch
+  supportUrl: https://github.com/jaydenderksderks-code/FemArch/issues
+  knownIssuesUrl: https://github.com/jaydenderksderks-code/FemArch/issues
+images:
+  productIcon: mascot.png
+  productLogo: mascot.png
+  productWelcome: mascot.png
+style:
+  sidebarBackground: "#17171a"
+  sidebarText: "#eeeeee"
+  sidebarTextSelect: "#17171a"
+  sidebarTextHighlight: "#eeeae5"

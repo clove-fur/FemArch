@@ -1,0 +1,12 @@
+#!/bin/sh
+case "${1:-}" in ''|--help) ;; *) exit 2;; esac
+cat <<'HELP'
+feminstall   Open the installer on the live ISO
+femhelp      List FemArch commands
+femfetch     Show system information
+femupdate    Upgrade Arch packages and Flatpaks
+femtheme     Apply dark or light Plasma colors and wallpaper
+femsettings  Open FemArch Settings
+femwelcome   Open FemArch Welcome
+fempicker    Search and copy a character (Meta+.)
+HELP

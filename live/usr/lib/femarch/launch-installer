@@ -1,0 +1,4 @@
+#!/bin/bash
+set -eu
+[[ -r /usr/share/femarch/install.sfs ]] || { echo 'Offline image missing.' >&2; exit 1; }
+exec sudo /usr/bin/env QT_QPA_PLATFORM=xcb /usr/bin/calamares
