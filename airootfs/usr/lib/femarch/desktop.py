@@ -94,10 +94,32 @@ elif mode == "welcome":
         180, 180, Qt.AspectRatioMode.KeepAspectRatio,
         Qt.TransformationMode.SmoothTransformation))
     layout.addWidget(logo, alignment=Qt.AlignmentFlag.AlignHCenter)
-    layout.addWidget(QLabel("FemArch Linux · Rolling release · KDE Plasma"))
     if os.path.isfile("/run/femarch/live"):
-        command("Install FemArch", "feminstall")
+        dialog.setMinimumWidth(425)
+        dialog.setStyleSheet("""
+            QDialog { background: #17171a; color: #eeeae5; }
+            QLabel { color: #eeeae5; }
+            QPushButton {
+                background: #27272c; color: #eeeae5; border: 1px solid #515158;
+                border-radius: 8px; padding: 8px 16px; min-height: 17px;
+            }
+            QPushButton:hover, QPushButton:focus { border-color: #e3dce3; }
+            QPushButton:pressed { background: #34343a; }
+            QPushButton#install { background: #eeeae5; color: #17171a; font-weight: 600; }
+            QPushButton#install:hover, QPushButton#install:focus { border-color: #fbacd0; }
+        """)
+        layout.setContentsMargins(24, 16, 24, 24)
+        layout.setSpacing(9)
+        title = QLabel("FemArch Linux", alignment=Qt.AlignmentFlag.AlignCenter)
+        title.setStyleSheet("font-size: 24px; font-weight: 600;")
+        layout.addWidget(title)
+        intro = QLabel("Explore the live desktop or install FemArch to a drive.",
+                       alignment=Qt.AlignmentFlag.AlignCenter, wordWrap=True)
+        layout.addWidget(intro)
+        command("Install FemArch Linux", "feminstall")
+        layout.itemAt(layout.count() - 1).widget().setObjectName("install")
     else:
+        layout.addWidget(QLabel("FemArch Linux · Rolling release · KDE Plasma"))
         command("Update system", "kitty", "femupdate")
     command("Settings and themes", "femsettings")
     button("FemArch on GitHub", lambda: QDesktopServices.openUrl(QUrl(REPO)))

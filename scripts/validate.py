@@ -46,7 +46,12 @@ sudoers = (live / "etc/sudoers.d/femarch-live").read_text()
 assert "/usr/bin/sudoedit /etc/calamares/branding/femarch/branding.desc" in sudoers
 assert "/usr/bin/sudoedit /etc/calamares/branding/femarch/show.qml" in sudoers
 assert "nano" not in sudoers
-assert "install.sfs" in (root / "build.sh").read_text()
+build = (root / "build.sh").read_text()
+assert build.count('sudo mkarchiso -v') == 1
+assert build.count('sudo mksquashfs "$target"') == 1
+assert build.count('midnight,pearl') == 2
+assert not (shared / "usr/share/applications/org.femarch.install.desktop").exists()
+assert (live / "usr/share/applications/org.femarch.install.desktop").is_file()
 assert (cal / "modules/partition.conf").is_file()
 assert (cal / "modules/users.conf").is_file()
 assert (cal / "modules/bootloader.conf").is_file()

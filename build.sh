@@ -46,7 +46,7 @@ repo_uri=$(python3 -c 'import pathlib,sys; print(pathlib.Path(sys.argv[1]).as_ur
 printf '\n[femarch-build]\nSigLevel = Optional TrustAll\nServer = %s\n' "$repo_uri" >> "$profile/pacman.conf"
 
 mapfile -t desktop < packages.x86_64
-mapfile -t live_packages < <(cat "$profile/packages.x86_64" packages.x86_64; printf '%s\n' calamares sddm xorg-server xorg-setxkbmap breeze)
+mapfile -t live_packages < <(cat "$profile/packages.x86_64" packages.x86_64; printf '%s\n' calamares sddm xorg-server xorg-setxkbmap xdg-user-dirs breeze)
 printf '%s\n' "${live_packages[@]}" | awk 'NF && $1 !~ /^#/' | sort -u > "$profile/packages.x86_64"
 mapfile -t live_packages < "$profile/packages.x86_64"
 mkdir "$work/pacman-db"
@@ -112,84 +112,6 @@ sudo systemctl --root="$target" enable femarch-keyring.service
 cp -a airootfs/. "$profile/airootfs/"
 cp -a live/. "$profile/airootfs/"
 sudo visudo -cf "$profile/airootfs/etc/sudoers.d/femarch-live"
-branding_dir="$profile/airootfs/etc/calamares/branding/femarch"
-[[ -s "$branding_dir/show.qml" ]] || die 'FemArch Calamares slideshow is missing.'
-grep -Eq '^slideshow:[[:space:]]*"show[.]qml"cp "$work/artwork/"{midnight,pearl}.png "$profile/airootfs/usr/share/femarch/"
-cp "$work/artwork/mascot.png" "$profile/airootfs/usr/share/plymouth/themes/femarch/"
-cp airootfs/usr/share/femarch/mascot.png "$profile/airootfs/etc/calamares/branding/femarch/"
-sudo mksquashfs "$target" "$profile/airootfs/usr/share/femarch/install.sfs" -noappend -comp zstd
-sudo rm -rf --one-file-system -- "$target"
-cp pacman.conf "$profile/airootfs/etc/pacman.conf"
-cat profiledef.sh >> "$profile/profiledef.sh"
-printf '%s\n' 'FemArch live session' > "$profile/airootfs/etc/motd"
-printf '%s\n' femarch-live > "$profile/airootfs/etc/hostname"
-# Remove releng network/authentication defaults that conflict with a desktop session.
-system=$profile/airootfs/etc/systemd/system
-rm -f "$system"/multi-user.target.wants/{iwd,sshd,choose-mirror,systemd-networkd,systemd-resolved}.service \
-      "$system"/network-online.target.wants/systemd-networkd-wait-online.service \
-      "$system"/sockets.target.wants/systemd-networkd.socket \
-      "$system"/{dbus-org.freedesktop.network1,dbus-org.freedesktop.resolve1}.service \
-      "$system"/getty@tty1.service.d/autologin.conf "$profile"/airootfs/etc/resolv.conf
-rm -rf "$system/cloud-init.target.wants"
-sed -i 's/^root:[^:]*/root:!/' "$profile/airootfs/etc/shadow"
-install -d "$system"/{multi-user.target.wants,graphical.target.wants}
-for service in NetworkManager bluetooth; do
-    ln -sf "/usr/lib/systemd/system/$service.service" "$system/multi-user.target.wants/$service.service"
-done
-ln -sf /usr/lib/systemd/system/graphical.target "$system/default.target"
-ln -sf /usr/lib/systemd/system/sddm.service "$system/display-manager.service"
-ln -sf /etc/systemd/system/femarch-live.service "$system/graphical.target.wants/femarch-live.service"
-sed -i 's/Arch Linux install medium/FemArch Linux live/g' "$profile/grub/grub.cfg"
-python3 scripts/boot-menu.py "$profile"
-mkdir "$work/iso"
-sudo mkarchiso -v -w "$work/archiso" -o "$work/iso" "$profile"
-shopt -s nullglob
-isos=("$work/iso/"*.iso)
-(( ${#isos[@]} == 1 )) || die 'mkarchiso did not produce exactly one ISO.'
-name=${isos[0]##*/}
-cp -- "${isos[0]}" "out/$name"
-(cd out && sha256sum "$name" > "$name.sha256" && sha256sum -c "$name.sha256")
-printf 'Build workspace: %s\n' "$work"
- "$branding_dir/branding.desc" ||
-    die 'FemArch branding.desc does not configure show.qml.'
-grep -Eq '^slideshowAPI:[[:space:]]*2cp "$work/artwork/"{midnight,pearl}.png "$profile/airootfs/usr/share/femarch/"
-cp "$work/artwork/mascot.png" "$profile/airootfs/usr/share/plymouth/themes/femarch/"
-cp airootfs/usr/share/femarch/mascot.png "$profile/airootfs/etc/calamares/branding/femarch/"
-sudo mksquashfs "$target" "$profile/airootfs/usr/share/femarch/install.sfs" -noappend -comp zstd
-sudo rm -rf --one-file-system -- "$target"
-cp pacman.conf "$profile/airootfs/etc/pacman.conf"
-cat profiledef.sh >> "$profile/profiledef.sh"
-printf '%s\n' 'FemArch live session' > "$profile/airootfs/etc/motd"
-printf '%s\n' femarch-live > "$profile/airootfs/etc/hostname"
-# Remove releng network/authentication defaults that conflict with a desktop session.
-system=$profile/airootfs/etc/systemd/system
-rm -f "$system"/multi-user.target.wants/{iwd,sshd,choose-mirror,systemd-networkd,systemd-resolved}.service \
-      "$system"/network-online.target.wants/systemd-networkd-wait-online.service \
-      "$system"/sockets.target.wants/systemd-networkd.socket \
-      "$system"/{dbus-org.freedesktop.network1,dbus-org.freedesktop.resolve1}.service \
-      "$system"/getty@tty1.service.d/autologin.conf "$profile"/airootfs/etc/resolv.conf
-rm -rf "$system/cloud-init.target.wants"
-sed -i 's/^root:[^:]*/root:!/' "$profile/airootfs/etc/shadow"
-install -d "$system"/{multi-user.target.wants,graphical.target.wants}
-for service in NetworkManager bluetooth; do
-    ln -sf "/usr/lib/systemd/system/$service.service" "$system/multi-user.target.wants/$service.service"
-done
-ln -sf /usr/lib/systemd/system/graphical.target "$system/default.target"
-ln -sf /usr/lib/systemd/system/sddm.service "$system/display-manager.service"
-ln -sf /etc/systemd/system/femarch-live.service "$system/graphical.target.wants/femarch-live.service"
-sed -i 's/Arch Linux install medium/FemArch Linux live/g' "$profile/grub/grub.cfg"
-python3 scripts/boot-menu.py "$profile"
-mkdir "$work/iso"
-sudo mkarchiso -v -w "$work/archiso" -o "$work/iso" "$profile"
-shopt -s nullglob
-isos=("$work/iso/"*.iso)
-(( ${#isos[@]} == 1 )) || die 'mkarchiso did not produce exactly one ISO.'
-name=${isos[0]##*/}
-cp -- "${isos[0]}" "out/$name"
-(cd out && sha256sum "$name" > "$name.sha256" && sha256sum -c "$name.sha256")
-printf 'Build workspace: %s\n' "$work"
- "$branding_dir/branding.desc" ||
-    die 'FemArch Calamares slideshow API must be 2.'
 cp "$work/artwork/"{midnight,pearl}.png "$profile/airootfs/usr/share/femarch/"
 cp "$work/artwork/mascot.png" "$profile/airootfs/usr/share/plymouth/themes/femarch/"
 cp airootfs/usr/share/femarch/mascot.png "$profile/airootfs/etc/calamares/branding/femarch/"

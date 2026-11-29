@@ -4,5 +4,14 @@ if ! id femarch >/dev/null 2>&1; then
     useradd -m -U -s /bin/bash femarch
     passwd -d femarch >/dev/null
 fi
+# Plasma's default Folder View displays the account's XDG desktop folder.
+# Write as the live user so the shortcut is owned by that user and can launch directly.
+runuser -u femarch -- /bin/sh -eu -c '
+    desktop=$HOME/Desktop
+    mkdir -p -- "$desktop"
+    xdg-user-dirs-update --set DESKTOP "$desktop"
+    install -m 0755 -- /usr/share/applications/org.femarch.install.desktop \
+        "$desktop/Install FemArch Linux.desktop"
+'
 install -d -m755 /run/femarch
 touch /run/femarch/live

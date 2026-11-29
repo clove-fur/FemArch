@@ -5,7 +5,7 @@ Presentation {
     id: presentation
 
     textColor: "#eeeeee"
-    titleColor: "#f2d36b"
+    titleColor: "#eeeae5"
     fontFamily: "Noto Sans"
 
     Timer {
