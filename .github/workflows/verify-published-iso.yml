@@ -1,0 +1,104 @@
+name: Verify published FemArch ISO
+on:
+  push:
+    branches: [verify-published-iso]
+permissions:
+  actions: read
+jobs:
+  boot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        firmware: [uefi, bios]
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: femarch-iso
+          run-id: 46292078282
+          github-token: ${{ github.token }}
+          path: image
+      - name: Verify image checksum
+        run: cd image && sha256sum -c *.iso.sha256
+      - name: Install VM tools
+        run: sudo apt-get update && sudo apt-get install -y qemu-system-x86 qemu-utils ovmf tesseract-ocr
+      - name: Boot published ISO and open Calamares
+        shell: bash
+        run: |
+          mkdir -p evidence
+          qemu-img create -f qcow2 target.qcow2 32G
+          python3 - <<'PY'
+          import os, re, socket, subprocess, time
+          from pathlib import Path
+
+          iso, = Path("image").glob("*.iso")
+          args = ["qemu-system-x86_64", "-machine", "q35", "-m", "6144", "-smp", "2",
+                  "-display", "none", "-vga", "std", "-nic", "none",
+                  "-boot", "order=d", "-cdrom", str(iso), "-drive",
+                  "file=target.qcow2,if=virtio,format=qcow2",
+                  "-monitor", "unix:monitor.sock,server=on,wait=off"]
+          if os.access("/dev/kvm", os.R_OK | os.W_OK):
+              args += ["-accel", "kvm", "-cpu", "host"]
+          else:
+              args += ["-accel", "tcg,thread=multi", "-cpu", "max"]
+          if os.environ["FIRMWARE"] == "uefi":
+              args += ["-bios", "/usr/share/OVMF/OVMF_CODE_4M.fd"]
+          with open("evidence/qemu.log", "w") as qemu_log:
+              vm = subprocess.Popen(args, stdout=qemu_log, stderr=subprocess.STDOUT)
+              try:
+                  for _ in range(100):
+                      if Path("monitor.sock").exists():
+                          break
+                      assert vm.poll() is None, "QEMU could not start"
+                      time.sleep(0.2)
+                  with socket.socket(socket.AF_UNIX) as monitor:
+                      monitor.settimeout(15)
+                      monitor.connect("monitor.sock")
+                      def read_prompt():
+                          data = b""
+                          while not data.endswith(b"(qemu) "):
+                              chunk = monitor.recv(4096)
+                              if not chunk:
+                                  raise RuntimeError("QEMU monitor disconnected")
+                              data += chunk
+                          return data
+                      read_prompt()
+                      def send(command):
+                          monitor.sendall((command + "\n").encode())
+                          return read_prompt()
+                      def capture(label):
+                          path = f"evidence/{label}.ppm"
+                          send(f"screendump {path}")
+                          report = subprocess.check_output(
+                              ["tesseract", path, "stdout", "--psm", "11"],
+                              text=True, stderr=subprocess.DEVNULL).strip()
+                          print(f"{label}: {report}", flush=True)
+                          return report
+                      def wait_for(label, pattern, tries):
+                          for _ in range(tries):
+                              report = capture(label)
+                              if re.search(pattern, report, re.I):
+                                  return
+                              time.sleep(12)
+                          raise RuntimeError(f"{label} did not contain {pattern}")
+                      wait_for("desktop", r"View installer log|Settings and themes|FemArch on GitHub|Explore the live desktop", 36)
+                      send("sendkey alt-F2")
+                      time.sleep(3)
+                      for key in "feminstall":
+                          send("sendkey " + key)
+                          time.sleep(0.12)
+                      send("sendkey ret")
+                      wait_for("calamares", r"Welcome to (the )?FemArch|Select (your )?language|Location.*Keyboard|This installer will", 16)
+                      print("Live desktop loaded and Calamares opened.", flush=True)
+              finally:
+                  vm.terminate()
+                  vm.wait(timeout=20)
+          PY
+        env:
+          FIRMWARE: ${{ matrix.firmware }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iso-boot-evidence-${{ matrix.firmware }}
+          path: evidence/
