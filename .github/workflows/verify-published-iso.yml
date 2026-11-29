@@ -37,7 +37,9 @@ jobs:
                   "-display", "none", "-vga", "virtio", "-nic", "none",
                   "-boot", "order=c,once=d", "-cdrom", str(iso), "-drive",
                   "file=target.qcow2,if=virtio,format=qcow2",
-                  "-monitor", "unix:monitor.sock,server=on,wait=off",\n                  "-qmp", "unix:qmp.sock,server=on,wait=off", "-device", "qemu-xhci",\n                  "-device", "usb-tablet"]
+                  "-monitor", "unix:monitor.sock,server=on,wait=off",
+                  "-qmp", "unix:qmp.sock,server=on,wait=off", "-device", "qemu-xhci",
+                  "-device", "usb-tablet"]
           args += ["-accel", "tcg,thread=multi", "-cpu", "max"]
           if os.environ["FIRMWARE"] == "uefi":
               firmware = Path("/usr/share/OVMF/OVMF_CODE_4M.fd")
