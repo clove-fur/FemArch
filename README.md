@@ -24,7 +24,9 @@ Plasma defaults to US International AltGr. Alt+Shift cycles through that layout,
 
 Choose **UwU Stripes** in FemArch Settings or run `femtheme stripes` for the black-and-white striped wallpaper with pink accents. Use `femtheme dark` to return to the original wallpaper.
 
-If Calamares stops, use **View installer log** in FemArch Welcome before rebooting. Copy the error and the lines immediately above it. The live session also saves the full log to `~/.local/state/femarch/calamares.log`.
+If Calamares stops, use **View installer log** in FemArch Welcome before rebooting. Use **Save full log** to keep a copy on another drive, or copy the error and the lines immediately above it. The live session also saves the full log to `~/.local/state/femarch/calamares.log`.
+
+FemArch includes Discover for Flatpak apps, Kate for editing, Okular for PDFs, Gwenview for images, KCalc, Filelight, and KDE Connect. Open **Storage usage** in FemArch Settings to find large folders.
 
 ## Verify in a VM
 

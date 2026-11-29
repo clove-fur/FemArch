@@ -1,6 +1,6 @@
 ---
 componentName: femarch
-windowSize: 960px,600px
+windowSize: 880px,540px
 windowPlacement: center
 sidebar: widget
 navigation: widget

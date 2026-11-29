@@ -41,7 +41,7 @@ assert len(pkgs) == len(set(pkgs))
 assert all(re.fullmatch(r"[a-z0-9@._+-]+", name) for name in pkgs)
 assert {"linux", "linux-zen", "ly", "plasma-desktop"} <= set(pkgs)
 assert not {"calamares", "sddm", "steam"} & set(pkgs)
-assert {"firefox", "dolphin", "ark", "kitty"} <= set(pkgs)
+assert {"firefox", "dolphin", "ark", "kitty", "discover", "filelight"} <= set(pkgs)
 sudoers = (live / "etc/sudoers.d/femarch-live").read_text()
 assert "/usr/bin/calamares -D8" in sudoers
 assert "sudoedit" not in sudoers

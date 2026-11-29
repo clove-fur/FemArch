@@ -2,12 +2,13 @@
 import os
 import sys
 from pathlib import Path
+from shutil import copyfile
 from subprocess import Popen, check_call, SubprocessError
 from PyQt6.QtCore import Qt, QUrl, QTimer
 from PyQt6.QtGui import QDesktopServices, QIcon, QPixmap
 from PyQt6.QtWidgets import (
     QApplication, QDialog, QLabel, QLineEdit, QListWidget, QMessageBox,
-    QPushButton, QPlainTextEdit, QVBoxLayout,
+    QPushButton, QPlainTextEdit, QFileDialog, QVBoxLayout,
 )
 
 ASSETS = Path("/usr/share/femarch")
@@ -50,7 +51,22 @@ def show_installer_log():
     contents = QPlainTextEdit(output)
     contents.setReadOnly(True)
     contents.verticalScrollBar().setValue(contents.verticalScrollBar().maximum())
-    QVBoxLayout(viewer).addWidget(contents)
+    box = QVBoxLayout(viewer)
+    box.addWidget(contents)
+
+    def save_log():
+        filename, _ = QFileDialog.getSaveFileName(
+            viewer, "Save installer log", str(Path.home() / "calamares.log"),
+            "Log files (*.log);;All files (*)")
+        if filename:
+            try:
+                copyfile(path, filename)
+            except OSError as error:
+                QMessageBox.critical(viewer, "Unable to save installer log", str(error))
+
+    save = QPushButton("Save full log...")
+    save.clicked.connect(save_log)
+    box.addWidget(save)
     viewer.exec()
 
 
@@ -151,6 +167,8 @@ else:
     command("Keyboard layouts", "systemsettings", "kcm_keyboard")
     command("Power and performance profiles", "systemsettings", "kcm_powerdevilprofilesconfig")
     command("System information", "kinfocenter")
+    command("Storage usage", "filelight")
+    command("Find apps in Discover", "plasma-discover")
     command("Update system", "kitty", "femupdate")
     command("Apply FemArch Midnight", "femtheme", "dark")
     command("Apply FemArch Pearl", "femtheme", "light")
