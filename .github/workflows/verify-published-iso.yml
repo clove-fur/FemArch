@@ -140,18 +140,19 @@ jobs:
                                           if "Next" not in word or (x > width and y > height):
                                               matches.append(((x + w // 2) // 2, (y + h // 2) // 2))
                                   if matches:
-                                      x, y = matches[-1]
-                                      qcommand("input-send-event", events=[
-                                          {"type":"abs","data":{"axis":"x","value":int(x*32767/width)}},
-                                          {"type":"abs","data":{"axis":"y","value":int(y*32767/height)}}])
-                                      time.sleep(0.3)
-                                      for down in [True, False]:
-                                          qcommand("input-send-event", events=[
-                                              {"type":"btn","data":{"button":"left","down":down}}])
-                                          time.sleep(0.15)
+                                      click(*matches[-1], width, height)
                                       return
                                   time.sleep(4)
                               raise RuntimeError(f"No button matching {word} on {label}")
+                          def click(x, y, width=1280, height=800):
+                            qcommand("input-send-event", events=[
+                                {"type":"abs","data":{"axis":"x","value":int(x*32767/width)}},
+                                {"type":"abs","data":{"axis":"y","value":int(y*32767/height)}}])
+                            time.sleep(0.3)
+                            for down in [True, False]:
+                                qcommand("input-send-event", events=[
+                                    {"type":"btn","data":{"button":"left","down":down}}])
+                                time.sleep(0.15)
                           def keys(items):
                               for key in items:
                                   send("sendkey " + key)
@@ -161,7 +162,8 @@ jobs:
                               time.sleep(3)
                           click_word("partition", r"Erase")
                           time.sleep(2)
-                          click_word("partition-selected", r"Next")
+                          capture("partition-selected")
+                          click(1002, 652)
                           time.sleep(3)
                           capture("users")
                           keys("vmtester")
@@ -173,7 +175,7 @@ jobs:
                           keys("femarchvm2026")
                           keys(["tab"])
                           keys("femarchvm2026")
-                          click_word("users-filled", r"Next|Nex")
+                          click_word("users-filled", r"Next|Nex|Next[»>]")
                           time.sleep(3)
                           click_word("summary", r"Install")
                           time.sleep(2)
