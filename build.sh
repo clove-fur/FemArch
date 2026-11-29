@@ -115,6 +115,7 @@ cp "$work/artwork/"{midnight,pearl}.png "$profile/airootfs/usr/share/femarch/"
 cp "$work/artwork/mascot.png" "$profile/airootfs/usr/share/plymouth/themes/femarch/"
 cp airootfs/usr/share/femarch/mascot.png "$profile/airootfs/etc/calamares/branding/femarch/"
 sudo mksquashfs "$target" "$profile/airootfs/usr/share/femarch/install.sfs" -noappend -comp zstd
+sudo rm -rf --one-file-system -- "$target"
 cp pacman.conf "$profile/airootfs/etc/pacman.conf"
 cat profiledef.sh >> "$profile/profiledef.sh"
 printf '%s\n' 'FemArch live session' > "$profile/airootfs/etc/motd"

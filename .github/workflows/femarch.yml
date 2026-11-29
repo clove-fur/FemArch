@@ -13,11 +13,16 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y python3-yaml python3-pil
       - run: bash test.sh
   iso:
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    needs: source-checks
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
+      - name: Free runner disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          df -h .
       - run: |
           docker run --rm --privileged -v "$PWD:/source" archlinux:base-devel bash -euc '
             pacman -Syu --noconfirm archiso arch-install-scripts sudo git python-pillow python-yaml ripgrep
