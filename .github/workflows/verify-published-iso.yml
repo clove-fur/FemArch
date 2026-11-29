@@ -181,11 +181,10 @@ jobs:
                           click(1002, 652)
                           time.sleep(3)
                           capture("summary")
-                          click(1002, 652)
+                          click(1002, 731)
                           time.sleep(2)
-                          capture("confirmation")
-                          # Qt focuses Cancel by default in the destructive confirmation.
-                          keys(["shift-tab", "ret"])
+                          wait_for("confirmation", r"Install Now|Continue with Install", 10)
+                          click_word("confirm-button", r"Now|Now!", attempts=10)
                           wait_for("installation", r"All done|installation is complete|successfully installed", 100)
                           print("Calamares finished installing to the disposable disk.", flush=True)
 
