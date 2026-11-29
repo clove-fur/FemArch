@@ -5,6 +5,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: femarch-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   source-checks:
     runs-on: ubuntu-latest
