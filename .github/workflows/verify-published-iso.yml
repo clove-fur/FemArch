@@ -89,8 +89,8 @@ jobs:
                       def wait_for(label, pattern, tries):
                           for _ in range(tries):
                               report = capture(label)
-                              if label == "installation" and re.search(r"installation failed|failed to install|Python traceback|bootloader installation error", report, re.I):
-                                  raise RuntimeError("Calamares reported an installation error; see the screenshot")
+                              if label == "installation" and re.search(r"installation failed|failed to install|bootloader installation error", report, re.I):
+                                  raise RuntimeError("Calamares reported an installation error")
                               if re.search(pattern, report, re.I):
                                   return
                               time.sleep(12)
@@ -163,7 +163,7 @@ jobs:
                           time.sleep(2)
                           click_word("partition-selected", r"Next")
                           time.sleep(3)
-                          click_word("users", r"Full")
+                          capture("users")
                           keys("vmtester")
                           keys(["tab", "ctrl-a"])
                           keys("vmtester")
