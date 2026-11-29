@@ -19,20 +19,28 @@ jobs:
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: .ccache
+          key: femarch-ccache-${{ github.sha }}
+          restore-keys: femarch-ccache-
       - name: Free runner disk space
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          mkdir -p .ccache
           df -h .
       - run: |
-          docker run --rm --privileged -v "$PWD:/source" archlinux:base-devel bash -euc '
-            pacman -Syu --noconfirm archiso arch-install-scripts sudo git python-pillow python-yaml ripgrep
+          docker run --rm --privileged -v "$PWD:/source" -v "$PWD/.ccache:/ccache" archlinux:base-devel bash -euc '
+            pacman -Syu --noconfirm archiso arch-install-scripts sudo git python-pillow python-yaml ccache
             sed -i "/^#\[multilib\]/,+1s/^#//" /etc/pacman.conf
             pacman -Syu --noconfirm
             useradd -m builder
             printf "builder ALL=(ALL:ALL) NOPASSWD: ALL\n" >/etc/sudoers.d/builder
-            cp -a /source /home/builder/femarch
+            mkdir /home/builder/femarch
+            tar -C /source --exclude=./.ccache --exclude=./.git -cf - . | tar -C /home/builder/femarch -xf -
+            chown -R builder:builder /ccache
             chown -R builder:builder /home/builder/femarch
-            su builder -c "cd ~/femarch && ./build.sh"
+            su builder -c "cd ~/femarch && CCACHE_DIR=/ccache CMAKE_CXX_COMPILER_LAUNCHER=ccache ./build.sh"
             mkdir -p /source/out
             cp /home/builder/femarch/out/* /source/out/
           '

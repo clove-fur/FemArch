@@ -32,14 +32,14 @@ cp -a packaging "$work/packaging"
 for recipe in calamares yay-bin paru-bin; do
     (cd "$work/packaging/$recipe" && PKGDEST="$repo" makepkg --syncdeps --noconfirm)
 done
-calamares_packages=("$repo"/calamares-*.pkg.tar.zst)
+calamares_packages=("$repo"/calamares-[0-9]*.pkg.tar.zst)
 (( ${#calamares_packages[@]} == 1 )) || die 'Expected one Calamares package.'
 bsdtar -tf "${calamares_packages[0]}" > "$work/calamares-files"
 for module in welcome locale keyboard partition users summary mount unpackfs machineid localecfg fstab shellprocess hwclock bootloader umount finished; do
     grep -Eq "/$module/module[.]desc$" "$work/calamares-files" ||
         die "Calamares build skipped the $module module."
 done
-repo-add "$repo/femarch-build.db.tar.gz" "$repo"/*.pkg.tar.*
+repo-add "$repo/femarch-build.db.tar.gz" "$repo"/{calamares,yay-bin,paru-bin}-[0-9]*.pkg.tar.zst
 cp pacman.conf "$profile/pacman.conf"
 # Escape spaces in the file URI.
 repo_uri=$(python3 -c 'import pathlib,sys; print(pathlib.Path(sys.argv[1]).as_uri())' "$repo")
