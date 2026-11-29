@@ -88,6 +88,8 @@ jobs:
                           return report
                       def wait_for(label, pattern, tries):
                           for _ in range(tries):
+                              if label == "installation":
+                                  send("sendkey shift")
                               report = capture(label)
                               if label == "installation" and re.search(r"installation failed|failed to install|bootloader installation error", report, re.I):
                                   raise RuntimeError("Calamares reported an installation error")
@@ -181,8 +183,10 @@ jobs:
                           capture("summary")
                           click(1002, 652)
                           time.sleep(2)
-                          click_word("confirmation", r"now|Install")
-                          wait_for("installation", r"All done|installation is complete|successfully installed", 95)
+                          capture("confirmation")
+                          # Qt focuses Cancel by default in the destructive confirmation.
+                          keys(["shift-tab", "ret"])
+                          wait_for("installation", r"All done|installation is complete|successfully installed", 100)
                           print("Calamares finished installing to the disposable disk.", flush=True)
 
               finally:
