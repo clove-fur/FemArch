@@ -46,7 +46,7 @@ repo_uri=$(python3 -c 'import pathlib,sys; print(pathlib.Path(sys.argv[1]).as_ur
 printf '\n[femarch-build]\nSigLevel = Optional TrustAll\nServer = %s\n' "$repo_uri" >> "$profile/pacman.conf"
 
 mapfile -t desktop < packages.x86_64
-mapfile -t live_packages < <(cat "$profile/packages.x86_64" packages.x86_64; printf '%s\n' calamares sddm xorg-server xorg-setxkbmap xdg-user-dirs breeze)
+mapfile -t live_packages < <(cat "$profile/packages.x86_64" packages.x86_64; printf '%s\n' calamares sddm xorg-server xorg-setxkbmap xdg-user-dirs breeze squashfs-tools rsync)
 printf '%s\n' "${live_packages[@]}" | awk 'NF && $1 !~ /^#/' | sort -u > "$profile/packages.x86_64"
 mapfile -t live_packages < "$profile/packages.x86_64"
 mkdir "$work/pacman-db"
@@ -122,6 +122,7 @@ done
 sudo test -d "$target/usr/lib/grub/i386-pc" || die 'Offline image is missing BIOS GRUB modules.'
 sudo test -d "$target/usr/lib/grub/x86_64-efi" || die 'Offline image is missing UEFI GRUB modules.'
 sudo mksquashfs "$target" "$profile/airootfs/usr/share/femarch/install.sfs" -noappend -comp zstd
+sudo unsquashfs -s "$profile/airootfs/usr/share/femarch/install.sfs" >/dev/null || die "The offline install image failed its SquashFS integrity check."
 sudo rm -rf --one-file-system -- "$target"
 cp pacman.conf "$profile/airootfs/etc/pacman.conf"
 cat profiledef.sh >> "$profile/profiledef.sh"
