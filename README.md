@@ -20,7 +20,7 @@ Boot the ISO in x86_64 UEFI or legacy BIOS mode. Secure Boot must be disabled fo
 
 The installed system uses Ly and requires the account password. The live desktop uses SDDM to start Plasma Wayland automatically. Linux Zen is selected first in live UEFI and BIOS menus and in installed GRUB. The standard Arch kernel is available as a fallback. Intel, AMD and supported NVIDIA hardware use in-tree DRM drivers and Mesa. NVIDIA uses Nouveau/NVK where supported. Proprietary NVIDIA drivers are outside this image's coverage.
 
-Plasma defaults to US International AltGr. Alt+Shift cycles through that layout, US QWERTY and Dutch QWERTY. Right Ctrl is Compose. Press Super+. for the clipboard character picker. Use `femhelp` for the available commands. `femupdate` updates official packages and Flatpaks. Yay and Paru are available for user-managed AUR packages. Steam needs network access for its first client update.
+Plasma defaults to US International AltGr. Alt+Shift cycles through that layout, US QWERTY and Dutch QWERTY. Right Ctrl is Compose. Press Super+. for the clipboard character picker. Use `femhelp` for the available commands. `femupdate` updates official packages and Flatpaks. Yay and Paru are available for user-managed AUR packages.
 
 ## Verify in a VM
 
