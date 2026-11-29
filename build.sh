@@ -111,6 +111,7 @@ sudo systemctl --root="$target" enable femarch-keyring.service
 
 cp -a airootfs/. "$profile/airootfs/"
 cp -a live/. "$profile/airootfs/"
+sudo visudo -cf "$profile/airootfs/etc/sudoers.d/femarch-live"
 branding_dir="$profile/airootfs/etc/calamares/branding/femarch"
 [[ -s "$branding_dir/show.qml" ]] || die 'FemArch Calamares slideshow is missing.'
 grep -Eq '^slideshow:[[:space:]]*"show[.]qml"cp "$work/artwork/"{midnight,pearl}.png "$profile/airootfs/usr/share/femarch/"
