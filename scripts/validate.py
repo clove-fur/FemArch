@@ -24,6 +24,13 @@ branding = yaml.safe_load((branding_dir / "branding.desc").read_text())
 assert branding.get("slideshow") == "show.qml"
 assert branding.get("slideshowAPI") == 2
 assert (branding_dir / "show.qml").is_file()
+unpackfs = yaml.safe_load((cal / "modules/unpackfs.conf").read_text())
+assert isinstance(unpackfs.get("unpack"), list) and len(unpackfs["unpack"]) == 1
+assert unpackfs["unpack"][0] == {
+    "source": "/usr/share/femarch/install.sfs",
+    "sourcefs": "squashfs",
+    "destination": "",
+}
 recipes = (root / "packaging/calamares/PKGBUILD").read_text()
 modules = set(re.search(r"^ +([a-z|]+)\) ;;", recipes, re.M)[1].split("|"))
 for phase in settings["sequence"]:
